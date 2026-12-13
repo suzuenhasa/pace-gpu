@@ -1,0 +1,11 @@
+# Large NASA PACE OCI granules, runtime caches, binaries, and full-res outputs
+data/
+cache/
+out/
+bin/
+__pycache__/
+*.pyc
+*.nc
+*.paceout
+*.pspc
+.earthdata_token

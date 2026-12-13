@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PACE-GPU · Coupled Atmosphere–Ocean Hyperspectral Explorer</title>
+<style>
+  :root {
+    --bg: #070c14;
+    --panel: #0d1523;
+    --panel-2: #121d30;
+    --border: #1e2f49;
+    --border-hi: #2e4a73;
+    --text: #eaf2fc;
+    --muted: #8ea5c4;
+    --cyan: #38e8ff;
+    --amber: #ff9d42;
+    --rose: #ff4778;
+    --gold: #ffe066;
+    --green: #4ee69b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #0e1c33 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.45;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .shell { max-width: 1460px; margin: 0 auto; padding: 18px 20px 36px; }
+
+  /* Header */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-dot {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: conic-gradient(from 210deg, #1b5fff, #38e8ff, #4ee69b, #ffe066, #1b5fff);
+    box-shadow: 0 0 22px rgba(56, 232, 255, 0.35);
+    flex-shrink: 0;
+  }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { font-size: 0.78rem; color: var(--muted); }
+
+  .scene-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tab-btn {
+    background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn:hover { border-color: var(--border-hi); color: var(--text); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(56,232,255,0.16), rgba(34,116,255,0.22));
+    border-color: var(--cyan); color: #ffffff;
+    box-shadow: 0 0 18px rgba(56,232,255,0.18);
+  }
+  .gh-pill {
+    font-size: 0.78rem; font-weight: 600; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 8px 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .gh-pill:hover { border-color: var(--cyan); text-decoration: none; }
+
+  /* Telemetry strip */
+  .stats-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px; margin: 14px 0 16px;
+  }
+  .stat-card {
+    background: rgba(13, 21, 35, 0.86); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 13px;
+  }
+  .stat-label { font-size: 0.70rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .stat-val { font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace; font-size: 1.05rem; font-weight: 700; margin-top: 2px; color: #fff; }
+  .stat-sub { font-size: 0.71rem; color: var(--muted); margin-top: 1px; }
+
+  /* Main layout */
+  .main-grid {
+    display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(350px, 1fr);
+    gap: 16px; align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .main-grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
+  }
+  .card-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px; padding: 11px 15px; border-bottom: 1px solid var(--border);
+    background: rgba(18, 29, 48, 0.7);
+  }
+  .card-title { font-size: 0.86rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .badge {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 2px 7px; border-radius: 999px; background: rgba(56,232,255,0.14); color: var(--cyan);
+    border: 1px solid rgba(56,232,255,0.3);
+  }
+
+  /* Controls bar */
+  .layer-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border);
+    background: #0a111d;
+  }
+  .side-ctrl { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .side-lbl { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  select {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border-hi);
+    border-radius: 7px; padding: 5px 10px; font-size: 0.80rem; font-weight: 600; cursor: pointer;
+    outline: none;
+  }
+  select:focus { border-color: var(--cyan); }
+  .mini-btn {
+    background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 10px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+  }
+  .mini-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  /* Map stage */
+  .map-stage {
+    position: relative; width: 100%; background: #080d16;
+    aspect-ratio: 318 / 428; max-height: 760px; margin: 0 auto;
+    user-select: none; touch-action: none; overflow: hidden;
+  }
+  #mapCanvas {
+    width: 100%; height: 100%; display: block; cursor: crosshair;
+    image-rendering: auto;
+  }
+  .wipe-line {
+    position: absolute; top: 0; bottom: 0; width: 2px;
+    background: rgba(56, 232, 255, 0.92);
+    box-shadow: 0 0 12px rgba(56, 232, 255, 0.75);
+    pointer-events: none; z-index: 5;
+  }
+  .wipe-handle {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #0b1628; border: 2px solid var(--cyan); color: var(--cyan);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.78rem; font-weight: 800; cursor: ew-resize; z-index: 6;
+    box-shadow: 0 0 18px rgba(56, 232, 255, 0.45);
+  }
+  .wipe-tag {
+    position: absolute; top: 10px; z-index: 4; pointer-events: none;
+    background: rgba(7, 12, 20, 0.80); border: 1px solid var(--border-hi);
+    padding: 4px 9px; border-radius: 6px; font-size: 0.72rem; font-weight: 600;
+    backdrop-filter: blur(4px);
+  }
+  .wipe-tag.left { left: 10px; color: var(--cyan); }
+  .wipe-tag.right { right: 10px; color: var(--gold); }
+
+  .pin-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+  .map-pin {
+    position: absolute; transform: translate(-50%, -50%);
+    pointer-events: auto; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .pin-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--rose); border: 2px solid #ffffff;
+    box-shadow: 0 0 0 4px rgba(255, 71, 120, 0.28), 0 0 12px rgba(255,71,120,0.8);
+    transition: transform 0.14s ease;
+  }
+  .map-pin.active .pin-dot { background: var(--gold); box-shadow: 0 0 0 5px rgba(255,224,102,0.35); transform: scale(1.25); }
+  .map-pin:hover .pin-dot { transform: scale(1.3); }
+  .pin-lbl {
+    font-size: 0.69rem; font-weight: 700; color: #fff; white-space: nowrap;
+    background: rgba(7, 12, 20, 0.84); border: 1px solid rgba(255,255,255,0.22);
+    padding: 2px 6px; border-radius: 5px;
+  }
+
+  .cbar-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 9px 14px; border-top: 1px solid var(--border); background: #0a111d;
+    font-size: 0.73rem; color: var(--muted);
+  }
+  .cbar-wrap { display: flex; align-items: center; gap: 8px; }
+  .cbar-grad { width: 150px; height: 10px; border-radius: 5px; border: 1px solid var(--border-hi); }
+
+  /* Right inspector */
+  .inspector-body { padding: 14px; display: flex; flex-direction: column; gap: 13px; }
+  .spec-wrap {
+    position: relative; background: #080e19; border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px;
+  }
+  #specCanvas { width: 100%; height: 255px; display: block; }
+
+  .swatch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #0a1220; border: 1px solid var(--border); border-radius: 9px; padding: 8px 11px;
+  }
+  .swatch-left { display: flex; align-items: center; gap: 10px; }
+  .water-swatch {
+    width: 28px; height: 28px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.25);
+    flex-shrink: 0;
+  }
+  .coord-txt { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.76rem; color: var(--text); }
+  .mode-txt { font-size: 0.71rem; color: var(--muted); }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .m-box {
+    background: #0a1220; border: 1px solid var(--border); border-radius: 9px; padding: 8px 10px;
+  }
+  .m-k { font-size: 0.67rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .m-v { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
+  .m-u { font-size: 0.67rem; color: var(--muted); }
+
+  .feature-note {
+    background: rgba(56, 232, 255, 0.06); border: 1px solid rgba(56, 232, 255, 0.22);
+    border-radius: 9px; padding: 9px 11px; font-size: 0.78rem; color: #d6e6fa;
+  }
+  .feature-note strong { color: var(--cyan); }
+
+  .pin-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .pin-btn {
+    text-align: left; background: #0b1424; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; cursor: pointer; color: var(--text);
+    transition: all 0.14s ease;
+  }
+  .pin-btn:hover { border-color: var(--cyan); background: #101d33; }
+  .pin-btn.active { border-color: var(--gold); background: rgba(255,224,102,0.08); }
+  .pin-btn .pb-t { font-size: 0.77rem; font-weight: 700; }
+  .pin-btn .pb-s { font-size: 0.68rem; color: var(--muted); margin-top: 1px; }
+
+  .loading-overlay {
+    position: absolute; inset: 0; background: rgba(7, 12, 20, 0.85);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; font-weight: 600; color: var(--cyan); z-index: 10;
+  }
+  footer {
+    margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border);
+    font-size: 0.75rem; color: var(--muted);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <h1>PACE-GPU · Coupled Atmosphere–Ocean Hyperspectral Explorer</h1>
+        <p>Real NASA PACE OCI Level-1B data · 3-Stokes Vector Rayleigh + 2-Layer 10-Stream Mie + Bio-Optical RT on RTX 2070</p>
+      </div>
+    </div>
+    <div class="scene-tabs">
+      <button class="tab-btn active" data-scene="atlantic">US East Coast · Gulf Stream</button>
+      <button class="tab-btn" data-scene="california">California Upwelling · Pacific</button>
+      <a class="gh-pill" href="https://github.com/suzuenhasa/pace-gpu" target="_blank" rel="noopener">GitHub · suzuenhasa/pace-gpu ↗</a>
+    </div>
+  </header>
+
+  <div class="stats-strip" id="statsStrip"></div>
+
+  <div class="main-grid">
+    <!-- Left: Interactive Swath Canvas -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span id="sceneTitle">US East Coast · Gulf Stream · Georges Bank</span>
+          <span class="badge" id="sceneDate">2025-06-25 16:25 UTC</span>
+        </div>
+        <button class="mini-btn" id="btnResetWipe">Center Wipe</button>
+      </div>
+
+      <div class="layer-bar">
+        <div class="side-ctrl">
+          <span class="side-lbl" style="color:var(--cyan)">Left</span>
+          <select id="selLeft"></select>
+        </div>
+        <div class="side-ctrl">
+          <span class="side-lbl" style="color:var(--gold)">Right</span>
+          <select id="selRight"></select>
+        </div>
+      </div>
+
+      <div class="map-stage" id="mapStage">
+        <canvas id="mapCanvas"></canvas>
+        <div class="wipe-tag left" id="tagLeft">True Color</div>
+        <div class="wipe-tag right" id="tagRight">Chlorophyll-a (pace-gpu)</div>
+        <div class="wipe-line" id="wipeLine"></div>
+        <div class="wipe-handle" id="wipeHandle" title="Drag to compare layers">⇄</div>
+        <div class="pin-layer" id="pinLayer"></div>
+        <div class="loading-overlay" id="loadingOverlay">Loading real NASA PACE OCI GPU retrieval tile…</div>
+      </div>
+
+      <div class="cbar-bar">
+        <div class="cbar-wrap">
+          <span id="cbarName">Chlorophyll-a [mg m⁻³]</span>
+          <span id="cbarMin">0.02</span>
+          <div class="cbar-grad" id="cbarGrad"></div>
+          <span id="cbarMax">15.0</span>
+        </div>
+        <div>Hover any ocean pixel to inspect live spectrum · Click to lock / unlock</div>
+      </div>
+    </div>
+
+    <!-- Right: Hyperspectral Rainbow Inspector -->
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <span>Hyperspectral Rrs(λ) Inspector</span>
+          <span class="badge" id="specBadge">350–715 nm</span>
+        </div>
+        <button class="mini-btn" id="btnUnlock" style="display:none">Unlock Hover</button>
+      </div>
+
+      <div class="inspector-body">
+        <div class="swatch-row">
+          <div class="swatch-left">
+            <div class="water-swatch" id="waterSwatch" style="background:#1c4e80"></div>
+            <div>
+              <div class="coord-txt" id="coordTxt">Hover ocean pixel or pick a landmark</div>
+              <div class="mode-txt" id="modeTxt">Real NASA PACE OCI hyperspectral retrieval</div>
+            </div>
+          </div>
+          <div class="mode-txt" id="peakTxt" style="font-family:ui-monospace,monospace;color:var(--cyan)"></div>
+        </div>
+
+        <div class="spec-wrap">
+          <canvas id="specCanvas"></canvas>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="m-box"><div class="m-k">pace-gpu Chl-a</div><div class="m-v" id="mChl">—</div><div class="m-u">mg m⁻³</div></div>
+          <div class="m-box"><div class="m-k">NASA L2 Chl-a</div><div class="m-v" id="mL2Chl">—</div><div class="m-u">mg m⁻³</div></div>
+          <div class="m-box"><div class="m-k">CDOM adg(442)</div><div class="m-v" id="mAdg">—</div><div class="m-u">m⁻¹</div></div>
+          <div class="m-box"><div class="m-k">Backscatter bbp</div><div class="m-v" id="mBbp">—</div><div class="m-u">m⁻¹ (442 nm)</div></div>
+          <div class="m-box"><div class="m-k">Aerosol AOD</div><div class="m-v" id="mAot">—</div><div class="m-u">550 / 865 nm</div></div>
+          <div class="m-box"><div class="m-k">Chl Fluor. 683</div><div class="m-v" id="mFlh">—</div><div class="m-u">×10⁻³ sr⁻¹</div></div>
+        </div>
+
+        <div class="feature-note" id="featureNote">
+          <strong>Tip:</strong> Drag the cyan wipe slider across the swath to compare Rayleigh-corrected true color, coupled GPU Chlorophyll-a, CDOM, and NASA L2. Click any landmark below to inspect its full <strong>172-band</strong> spectrum and live <strong>AERONET-OC</strong> sea-level buoy validation.
+        </div>
+
+        <div>
+          <div class="side-lbl" style="margin-bottom:7px">Jump to Real Ocean Features &amp; Buoy Truth</div>
+          <div class="pin-buttons" id="pinButtons"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <div>Data: NASA OB.DAAC PACE OCI V3 L1B / V3.2 L2 &amp; AERONET-OC v3 (LISCO, USC_SEAPRISM). 100% real GPU retrievals — zero synthetic imagery.</div>
+    <div>Engine: <a href="https://github.com/suzuenhasa/pace-gpu" target="_blank" rel="noopener">pace-gpu</a> (C++/CUDA, MIT License)</div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const LAYERS = [
+    { id: "rgb",    name: "True Color (Rayleigh-Corr)", idx: -1, cmap: "rgb",     min: "",     max: "",     unit: "Rayleigh-corrected RGB" },
+    { id: "chl",    name: "Chlorophyll-a (pace-gpu)",   idx: 0,  cmap: "turbo",   min: "0.02", max: "15.0", unit: "Chlorophyll-a [mg m⁻³]", log: [0.02, 15.0] },
+    { id: "l2chl",  name: "Chlorophyll-a (NASA L2)",    idx: 1,  cmap: "turbo",   min: "0.02", max: "15.0", unit: "NASA L2 Chl-a [mg m⁻³]", log: [0.02, 15.0] },
+    { id: "adg",    name: "CDOM Absorption adg(442)",   idx: 2,  cmap: "inferno", min: "0.002",max: "0.80", unit: "CDOM adg(442) [m⁻¹]",    log: [0.002, 0.80] },
+    { id: "bbp",    name: "Backscatter bbp(442)",       idx: 3,  cmap: "viridis", min: "0.0005",max:"0.04", unit: "bbp(442) [m⁻¹]",         log: [0.0005, 0.04] },
+    { id: "nflh",   name: "Chl Fluorescence (683 nm)",  idx: 4,  cmap: "plasma",  min: "0.0",  max: "3.5",  unit: "nFLH [×10⁻³ sr⁻¹]",      lin: [0.0, 0.0035] },
+    { id: "aot550", name: "Aerosol AOD (550 nm)",       idx: 5,  cmap: "magma",   min: "0.0",  max: "0.55", unit: "Aerosol AOD(550)",       lin: [0.0, 0.55] },
+  ];
+
+  // Smooth scientific colormaps (256-entry RGBA lookup tables)
+  function makeCmap(stops) {
+    const lut = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255;
+      let s0 = stops[0], s1 = stops[stops.length - 1];
+      for (let k = 0; k < stops.length - 1; k++) {
+        if (t >= stops[k][0] && t <= stops[k + 1][0]) { s0 = stops[k]; s1 = stops[k + 1]; break; }
+      }
+      const f = (s1[0] > s0[0]) ? (t - s0[0]) / (s1[0] - s0[0]) : 0;
+      lut[i * 3]     = Math.round(s0[1] + f * (s1[1] - s0[1]));
+      lut[i * 3 + 1] = Math.round(s0[2] + f * (s1[2] - s0[2]));
+      lut[i * 3 + 2] = Math.round(s0[3] + f * (s1[3] - s0[3]));
+    }
+    return lut;
+  }
+  const CMAPS = {
+    turbo: makeCmap([
+      [0.00, 48, 18, 59], [0.16, 65, 69, 171], [0.32, 38, 139, 224],
+      [0.48, 27, 206, 176], [0.64, 149, 240, 74], [0.80, 250, 178, 35],
+      [0.92, 226, 67, 22], [1.00, 122, 4, 3]
+    ]),
+    viridis: makeCmap([
+      [0.00, 68, 1, 84], [0.25, 59, 82, 139], [0.50, 33, 145, 140],
+      [0.75, 94, 201, 98], [1.00, 253, 231, 37]
+    ]),
+    inferno: makeCmap([
+      [0.00, 10, 7, 26], [0.25, 87, 16, 110], [0.50, 188, 55, 84],
+      [0.75, 249, 142, 9], [1.00, 252, 255, 164]
+    ]),
+    plasma: makeCmap([
+      [0.00, 13, 8, 135], [0.25, 126, 3, 168], [0.50, 204, 71, 120],
+      [0.75, 248, 149, 64], [1.00, 240, 249, 33]
+    ]),
+    magma: makeCmap([
+      [0.00, 10, 8, 24], [0.25, 81, 18, 124], [0.50, 183, 55, 121],
+      [0.75, 252, 137, 97], [1.00, 252, 253, 191]
+    ]),
+  };
+
+  function cmapCss(name) {
+    const lut = CMAPS[name] || CMAPS.turbo;
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const k = Math.round(i * 25.5) * 3;
+      pts.push(`rgb(${lut[k]},${lut[k+1]},${lut[k+2]}) ${i*10}%`);
+    }
+    return `linear-gradient(90deg, ${pts.join(",")})`;
+  }
+
+  function wlToRgb(wl) {
+    let r = 0, g = 0, b = 0;
+    if (wl < 380) { r = 0.45; g = 0.15; b = 0.72; }
+    else if (wl < 440) { r = -(wl - 440) / 60 * 0.75; b = 1; }
+    else if (wl < 490) { g = (wl - 440) / 50; b = 1; }
+    else if (wl < 510) { g = 1; b = -(wl - 510) / 20; }
+    else if (wl < 580) { r = (wl - 510) / 70; g = 1; }
+    else if (wl < 645) { r = 1; g = -(wl - 645) / 65; }
+    else { r = Math.max(0.35, 1 - (wl - 645) / 110); }
+    return `rgb(${Math.round(r*255)},${Math.round(g*255)},${Math.round(b*255)})`;
+  }
+
+  let META = null;
+  const CACHE = {};
+  let curSceneKey = "atlantic";
+  let curTile = null;
+  let leftLayer = "rgb";
+  let rightLayer = "chl";
+  let wipeFrac = 0.46;
+  let draggingWipe = false;
+  let lockedPin = null;
+  let lockedPixel = null;
+  let hoverXY = null;
+
+  const mapCanvas = document.getElementById("mapCanvas");
+  const mapCtx = mapCanvas.getContext("2d");
+  const specCanvas = document.getElementById("specCanvas");
+  const specCtx = specCanvas.getContext("2d");
+  const selLeft = document.getElementById("selLeft");
+  const selRight = document.getElementById("selRight");
+  const wipeLine = document.getElementById("wipeLine");
+  const wipeHandle = document.getElementById("wipeHandle");
+  const mapStage = document.getElementById("mapStage");
+  const loadingOverlay = document.getElementById("loadingOverlay");
+
+  // Populate layer selectors
+  for (const L of LAYERS) {
+    selLeft.add(new Option(L.name, L.id));
+    selRight.add(new Option(L.name, L.id));
+  }
+  selLeft.value = leftLayer;
+  selRight.value = rightLayer;
+
+  function decodeVal(q, L) {
+    if (q === 0) return NaN;
+    const t = (q - 1) / 254;
+    if (L.log) {
+      const a = Math.log10(L.log[0]), b = Math.log10(L.log[1]);
+      return Math.pow(10, a + t * (b - a));
+    }
+    if (L.lin) return L.lin[0] + t * (L.lin[1] - L.lin[0]);
+    return t;
+  }
+
+  function parseTile(buf) {
+    const dv = new DataView(buf);
+    const magic = dv.getUint32(0, true);
+    if (magic !== 0x50574542) throw new Error("Invalid PWEB tile");
+    const H = dv.getUint32(8, true);
+    const W = dv.getUint32(12, true);
+    const NL = dv.getUint32(16, true);
+    const NB = dv.getUint32(20, true);
+    const NV = dv.getUint32(24, true);
+    let off = 32;
+    const valid = new Uint8Array(buf, off, H * W); off += H * W;
+    const rgb   = new Uint8Array(buf, off, H * W * 3); off += H * W * 3;
+    const layers = new Uint8Array(buf, off, NL * H * W); off += NL * H * W;
+    const latI16 = new Int16Array(buf, off, H * W); off += H * W * 2;
+    const lonI16 = new Int16Array(buf, off, H * W); off += H * W * 2;
+    const specPacked = new Uint8Array(buf, off, NV * NB);
+
+    // Build fast flat pixel -> packed spectrum index lookup
+    const specMap = new Int32Array(H * W);
+    specMap.fill(-1);
+    let idx = 0;
+    for (let i = 0; i < H * W; i++) {
+      if (valid[i]) specMap[i] = idx++;
+    }
+    return { H, W, NL, NB, NV, valid, rgb, layers, latI16, lonI16, specPacked, specMap, imgCache: {} };
+  }
+
+  function getLayerImageData(tile, layerId) {
+    if (tile.imgCache[layerId]) return tile.imgCache[layerId];
+    const { H, W, valid, rgb, layers } = tile;
+    const L = LAYERS.find(x => x.id === layerId);
+    const img = mapCtx.createImageData(W, H);
+    const d = img.data;
+    if (L.id === "rgb") {
+      for (let i = 0; i < H * W; i++) {
+        const o = i * 4;
+        if (!valid[i]) { d[o] = 14; d[o+1] = 20; d[o+2] = 31; d[o+3] = 255; }
+        else {
+          d[o] = rgb[i*3]; d[o+1] = rgb[i*3+1]; d[o+2] = rgb[i*3+2]; d[o+3] = 255;
+        }
+      }
+    } else {
+      const lut = CMAPS[L.cmap] || CMAPS.turbo;
+      const base = L.idx * H * W;
+      for (let i = 0; i < H * W; i++) {
+        const o = i * 4;
+        const q = layers[base + i];
+        if (!valid[i] || q === 0) { d[o] = 14; d[o+1] = 20; d[o+2] = 31; d[o+3] = 255; }
+        else {
+          const k = q * 3;
+          d[o] = lut[k]; d[o+1] = lut[k+1]; d[o+2] = lut[k+2]; d[o+3] = 255;
+        }
+      }
+    }
+    // Cache offscreen canvas for fast wipe compositing
+    const off = document.createElement("canvas");
+    off.width = W; off.height = H;
+    off.getContext("2d").putImageData(img, 0, 0);
+    tile.imgCache[layerId] = off;
+    return off;
+  }
+
+  function renderMap() {
+    if (!curTile) return;
+    const { W, H } = curTile;
+    if (mapCanvas.width !== W || mapCanvas.height !== H) {
+      mapCanvas.width = W; mapCanvas.height = H;
+    }
+    const cL = getLayerImageData(curTile, leftLayer);
+    const cR = getLayerImageData(curTile, rightLayer);
+    const splitX = Math.round(W * wipeFrac);
+
+    mapCtx.clearRect(0, 0, W, H);
+    mapCtx.drawImage(cL, 0, 0, splitX, H, 0, 0, splitX, H);
+    mapCtx.drawImage(cR, splitX, 0, W - splitX, H, splitX, 0, W - splitX, H);
+
+    // Draw hover / locked reticle
+    const pt = lockedPixel || (lockedPin ? { x: lockedPin.gx, y: lockedPin.gy } : hoverXY);
+    if (pt) {
+      mapCtx.save();
+      mapCtx.strokeStyle = lockedPixel || lockedPin ? "#ffe066" : "#38e8ff";
+      mapCtx.lineWidth = 1.4;
+      mapCtx.beginPath();
+      mapCtx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+      mapCtx.stroke();
+      mapCtx.beginPath();
+      mapCtx.moveTo(pt.x - 11, pt.y); mapCtx.lineTo(pt.x - 4, pt.y);
+      mapCtx.moveTo(pt.x + 4, pt.y);  mapCtx.lineTo(pt.x + 11, pt.y);
+      mapCtx.moveTo(pt.x, pt.y - 11); mapCtx.lineTo(pt.x, pt.y - 4);
+      mapCtx.moveTo(pt.x, pt.y + 4);  mapCtx.lineTo(pt.x, pt.y + 11);
+      mapCtx.stroke();
+      mapCtx.restore();
+    }
+
+    const pct = (wipeFrac * 100).toFixed(2) + "%";
+    wipeLine.style.left = pct;
+    wipeHandle.style.left = pct;
+
+    const lObj = LAYERS.find(x => x.id === leftLayer);
+    const rObj = LAYERS.find(x => x.id === rightLayer);
+    document.getElementById("tagLeft").textContent = lObj.name;
+    document.getElementById("tagRight").textContent = rObj.name;
+
+    // Update colorbar to whichever non-RGB layer is on the right (else left)
+    const cbL = (rObj.id !== "rgb") ? rObj : (lObj.id !== "rgb" ? lObj : LAYERS[1]);
+    document.getElementById("cbarName").textContent = cbL.unit;
+    document.getElementById("cbarMin").textContent = cbL.min;
+    document.getElementById("cbarMax").textContent = cbL.max;
+    document.getElementById("cbarGrad").style.background = cmapCss(cbL.cmap);
+  }
+
+  function drawSpectrum(opts) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = specCanvas.getBoundingClientRect();
+    const cw = Math.max(300, Math.round(rect.width));
+    const ch = Math.max(220, Math.round(rect.height));
+    specCanvas.width = cw * dpr; specCanvas.height = ch * dpr;
+    specCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const pad = { l: 48, r: 16, t: 18, b: 34 };
+    const pw = cw - pad.l - pad.r;
+    const ph = ch - pad.t - pad.b;
+
+    specCtx.fillStyle = "#080e19";
+    specCtx.fillRect(0, 0, cw, ch);
+
+    // Rainbow visible backdrop
+    const wlMin = 348, wlMax = 718;
+    const xOf = w => pad.l + ((w - wlMin) / (wlMax - wlMin)) * pw;
+    for (let i = 0; i < 120; i++) {
+      const w0 = wlMin + (i / 120) * (wlMax - wlMin);
+      const w1 = wlMin + ((i + 1) / 120) * (wlMax - wlMin);
+      specCtx.fillStyle = wlToRgb(0.5 * (w0 + w1));
+      specCtx.globalAlpha = 0.085;
+      specCtx.fillRect(xOf(w0), pad.t, xOf(w1) - xOf(w0) + 0.6, ph);
+    }
+    specCtx.globalAlpha = 1.0;
+
+    // Determine Y range
+    let yMax = 0.008;
+    const allVals = [];
+    if (opts.ret) allVals.push(...opts.ret.filter(v => v != null && isFinite(v)));
+    if (opts.l2)  allVals.push(...opts.l2.filter(v => v != null && isFinite(v)));
+    if (opts.buoy) allVals.push(...opts.buoy.rrs);
+    if (allVals.length) yMax = Math.max(0.0055, Math.min(0.016, Math.max(...allVals) * 1.22));
+    const yMin = -0.0008;
+    const yOf = v => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+
+    // Grid lines
+    specCtx.strokeStyle = "rgba(142, 165, 196, 0.16)";
+    specCtx.lineWidth = 1;
+    for (let k = 0; k <= 4; k++) {
+      const v = (k / 4) * yMax;
+      const y = yOf(v);
+      specCtx.beginPath(); specCtx.moveTo(pad.l, y); specCtx.lineTo(cw - pad.r, y); specCtx.stroke();
+      specCtx.fillStyle = "#8ea5c4"; specCtx.font = "10.5px ui-monospace, monospace"; specCtx.textAlign = "right";
+      specCtx.fillText((v * 1000).toFixed(1), pad.l - 6, y + 3.5);
+    }
+    // Zero line
+    specCtx.strokeStyle = "rgba(255,255,255,0.28)"; specCtx.setLineDash([4, 4]);
+    specCtx.beginPath(); specCtx.moveTo(pad.l, yOf(0)); specCtx.lineTo(cw - pad.r, yOf(0)); specCtx.stroke();
+    specCtx.setLineDash([]);
+
+    // X ticks
+    for (const w of [350, 400, 450, 500, 550, 600, 650, 700]) {
+      const x = xOf(w);
+      specCtx.strokeStyle = "rgba(142, 165, 196, 0.14)";
+      specCtx.beginPath(); specCtx.moveTo(x, pad.t); specCtx.lineTo(x, pad.t + ph); specCtx.stroke();
+      specCtx.fillStyle = "#8ea5c4"; specCtx.font = "10.5px ui-monospace, monospace"; specCtx.textAlign = "center";
+      specCtx.fillText(String(w), x, pad.t + ph + 15);
+    }
+    specCtx.fillStyle = "#9cb4d4"; specCtx.font = "11px sans-serif";
+    specCtx.fillText("Wavelength [nm]", pad.l + pw / 2, ch - 4);
+    specCtx.save();
+    specCtx.translate(13, pad.t + ph / 2); specCtx.rotate(-Math.PI / 2);
+    specCtx.textAlign = "center"; specCtx.fillText("Rrs(λ) [×10⁻³ sr⁻¹]", 0, 0);
+    specCtx.restore();
+
+    function plotLine(wls, vals, color, width, dash = []) {
+      specCtx.save();
+      specCtx.strokeStyle = color; specCtx.lineWidth = width; specCtx.setLineDash(dash);
+      specCtx.beginPath();
+      let started = false;
+      for (let i = 0; i < wls.length; i++) {
+        const v = vals[i];
+        if (v == null || !isFinite(v)) { started = false; continue; }
+        const x = xOf(wls[i]), y = yOf(v);
+        if (!started) { specCtx.moveTo(x, y); started = true; } else specCtx.lineTo(x, y);
+      }
+      specCtx.stroke();
+      specCtx.restore();
+    }
+
+    // Plot curves
+    if (opts.l2) plotLine(opts.wls, opts.l2, "#ff9d42", 1.7);
+    if (opts.mod) plotLine(opts.wls, opts.mod, "rgba(166,244,255,0.68)", 1.3, [4, 3]);
+    if (opts.ret) {
+      // Soft glow fill under pace-gpu curve
+      specCtx.save();
+      specCtx.beginPath();
+      let firstX = null, lastX = null;
+      for (let i = 0; i < opts.wls.length; i++) {
+        const v = opts.ret[i];
+        if (v == null || !isFinite(v)) continue;
+        const x = xOf(opts.wls[i]), y = yOf(Math.max(0, v));
+        if (firstX === null) { specCtx.moveTo(x, yOf(0)); specCtx.lineTo(x, y); firstX = x; }
+        else specCtx.lineTo(x, y);
+        lastX = x;
+      }
+      if (lastX !== null) {
+        specCtx.lineTo(lastX, yOf(0)); specCtx.closePath();
+        const grad = specCtx.createLinearGradient(0, pad.t, 0, pad.t + ph);
+        grad.addColorStop(0, "rgba(56, 232, 255, 0.25)");
+        grad.addColorStop(1, "rgba(56, 232, 255, 0.01)");
+        specCtx.fillStyle = grad; specCtx.fill();
+      }
+      specCtx.restore();
+      plotLine(opts.wls, opts.ret, "#38e8ff", 2.2);
+    }
+
+    // AERONET-OC ground truth dots
+    if (opts.buoy) {
+      for (let i = 0; i < opts.buoy.wls.length; i++) {
+        const x = xOf(opts.buoy.wls[i]), y = yOf(opts.buoy.rrs[i]);
+        specCtx.beginPath(); specCtx.arc(x, y, 4.5, 0, Math.PI * 2);
+        specCtx.fillStyle = "#ff4778"; specCtx.fill();
+        specCtx.strokeStyle = "#ffffff"; specCtx.lineWidth = 1.4; specCtx.stroke();
+      }
+    }
+
+    // Compact legend
+    const leg = [["pace-gpu Rrs", "#38e8ff"]];
+    if (opts.l2) leg.push(["NASA L2_AOP", "#ff9d42"]);
+    if (opts.buoy) leg.push([opts.buoy.name, "#ff4778"]);
+    let lx = pad.l + 8, ly = pad.t + 12;
+    specCtx.font = "10.5px sans-serif"; specCtx.textAlign = "left";
+    for (const [label, col] of leg) {
+      specCtx.fillStyle = col; specCtx.fillRect(lx, ly - 5, 10, 3);
+      specCtx.fillStyle = "#e8f2ff"; specCtx.fillText(label, lx + 14, ly);
+      lx += specCtx.measureText(label).width + 26;
+    }
+  }
+
+  function inspectPixel(gx, gy) {
+    if (!curTile) return;
+    const { H, W, valid, rgb, layers, latI16, lonI16, specPacked, specMap, NB } = curTile;
+    if (gx < 0 || gx >= W || gy < 0 || gy >= H) return;
+    const idx = gy * W + gx;
+    if (!valid[idx]) return;
+
+    const spIdx = specMap[idx];
+    const ret = [];
+    const rMin = META.rrs_min, rSpan = META.rrs_max - META.rrs_min;
+    let peakVal = -1, peakWl = 0;
+    for (let b = 0; b < NB; b++) {
+      const v = rMin + (specPacked[spIdx * NB + b] / 255) * rSpan;
+      ret.push(v);
+      if (META.spec_wls[b] < 660 && v > peakVal) { peakVal = v; peakWl = META.spec_wls[b]; }
+    }
+
+    const chl   = decodeVal(layers[0 * H * W + idx], LAYERS[1]);
+    const l2chl = decodeVal(layers[1 * H * W + idx], LAYERS[2]);
+    const adg   = decodeVal(layers[2 * H * W + idx], LAYERS[3]);
+    const bbp   = decodeVal(layers[3 * H * W + idx], LAYERS[4]);
+    const nflh  = decodeVal(layers[4 * H * W + idx], LAYERS[5]);
+    const aot5  = decodeVal(layers[5 * H * W + idx], LAYERS[6]);
+    const aot8  = (layers[6 * H * W + idx] - 1) / 254 * 0.35;
+    const lat   = latI16[idx] / 100;
+    const lon   = lonI16[idx] / 100;
+
+    document.getElementById("waterSwatch").style.background = `rgb(${rgb[idx*3]},${rgb[idx*3+1]},${rgb[idx*3+2]})`;
+    document.getElementById("coordTxt").textContent = `${lat.toFixed(2)}°N, ${Math.abs(lon).toFixed(2)}°W`;
+    document.getElementById("modeTxt").textContent = lockedPixel ? "Locked pixel (click map or Unlock to resume hover)" : "Live hover · 35-band GPU spectrum";
+    document.getElementById("peakTxt").textContent = `Peak ${peakWl.toFixed(0)} nm`;
+    document.getElementById("specBadge").textContent = "Live Pixel · 350–715 nm";
+
+    document.getElementById("mChl").textContent   = isFinite(chl)   ? chl.toFixed(2) : "—";
+    document.getElementById("mL2Chl").textContent = isFinite(l2chl) ? l2chl.toFixed(2) : "—";
+    document.getElementById("mAdg").textContent   = isFinite(adg)   ? adg.toFixed(4) : "—";
+    document.getElementById("mBbp").textContent   = isFinite(bbp)   ? bbp.toFixed(4) : "—";
+    document.getElementById("mAot").textContent   = `${aot5.toFixed(2)} / ${Math.max(0, aot8).toFixed(2)}`;
+    document.getElementById("mFlh").textContent   = (nflh * 1000).toFixed(2);
+
+    drawSpectrum({ wls: META.spec_wls, ret });
+  }
+
+  function selectPin(pin) {
+    lockedPin = pin;
+    lockedPixel = null;
+    document.getElementById("btnUnlock").style.display = "inline-block";
+    document.querySelectorAll(".map-pin, .pin-btn").forEach(el => {
+      el.classList.toggle("active", el.dataset.pinId === pin.id);
+    });
+
+    const idx = pin.gy * curTile.W + pin.gx;
+    if (curTile.valid[idx]) {
+      document.getElementById("waterSwatch").style.background = `rgb(${curTile.rgb[idx*3]},${curTile.rgb[idx*3+1]},${curTile.rgb[idx*3+2]})`;
+    }
+    document.getElementById("coordTxt").textContent = `${pin.label} (${pin.lat.toFixed(2)}°N, ${Math.abs(pin.lon).toFixed(2)}°W)`;
+    document.getElementById("modeTxt").textContent = pin.buoy ? `Full 172-band matchup vs. ${pin.buoy.name}` : "Full 172-band pace-gpu vs. NASA L2_AOP";
+    document.getElementById("specBadge").textContent = "Full 172 Bands";
+    document.getElementById("peakTxt").textContent = pin.tag;
+
+    document.getElementById("mChl").textContent   = pin.chl.toFixed(2);
+    document.getElementById("mL2Chl").textContent = pin.l2_chl != null ? pin.l2_chl.toFixed(2) : "—";
+    document.getElementById("mAdg").textContent   = pin.adg442.toFixed(4);
+    document.getElementById("mBbp").textContent   = pin.bbp442.toFixed(4);
+    document.getElementById("mAot").textContent   = `${pin.aot550.toFixed(2)} / ${pin.aot865.toFixed(2)}`;
+    document.getElementById("mFlh").textContent   = (pin.nflh * 1000).toFixed(2);
+    document.getElementById("featureNote").innerHTML = `<strong>${pin.label}:</strong> ${pin.desc}`;
+
+    drawSpectrum({
+      wls: META.wls_172,
+      ret: pin.rrs172_ret,
+      mod: pin.rrs172_mod,
+      l2:  pin.rrs172_l2,
+      buoy: pin.buoy || null,
+    });
+    renderMap();
+  }
+
+  function buildPinsUI(scene) {
+    const pinLayer = document.getElementById("pinLayer");
+    const pinButtons = document.getElementById("pinButtons");
+    pinLayer.innerHTML = "";
+    pinButtons.innerHTML = "";
+    for (const p of scene.pins) {
+      const el = document.createElement("div");
+      el.className = "map-pin";
+      el.dataset.pinId = p.id;
+      el.style.left = (p.gx / scene.W * 100) + "%";
+      el.style.top  = (p.gy / scene.H * 100) + "%";
+      el.innerHTML = `<div class="pin-dot"></div><div class="pin-lbl">${p.label.replace("AERONET-OC ", "")}</div>`;
+      el.addEventListener("click", e => { e.stopPropagation(); selectPin(p); });
+      pinLayer.appendChild(el);
+
+      const btn = document.createElement("button");
+      btn.className = "pin-btn";
+      btn.dataset.pinId = p.id;
+      btn.innerHTML = `<div class="pb-t">${p.label}</div><div class="pb-s">${p.tag} · Chl ${p.chl.toFixed(2)} mg/m³</div>`;
+      btn.addEventListener("click", () => selectPin(p));
+      pinButtons.appendChild(btn);
+    }
+  }
+
+  function renderStats(scene) {
+    const s = scene.stats;
+    document.getElementById("statsStrip").innerHTML = `
+      <div class="stat-card"><div class="stat-label">Full-Res Ocean Pixels</div><div class="stat-val">${s.n_pixels.toLocaleString()}</div><div class="stat-sub">1.67M across 2 oceans</div></div>
+      <div class="stat-card"><div class="stat-label">RTX 2070 GPU Time</div><div class="stat-val">${s.gpu_s.toFixed(1)} s</div><div class="stat-sub">${Math.round(s.tput).toLocaleString()} px/s · 0.023 ms/px</div></div>
+      <div class="stat-card"><div class="stat-label">Chl-a vs NASA L2</div><div class="stat-val">r = ${s.chl_r.toFixed(4)}</div><div class="stat-sub">RMSE = ${s.chl_rmse.toFixed(3)} dex</div></div>
+      <div class="stat-card"><div class="stat-label">Rrs(442) vs NASA L2</div><div class="stat-val">r = ${s.rrs442_r.toFixed(4)}</div><div class="stat-sub">AOT(865) r = ${s.aot_r.toFixed(3)}</div></div>
+      <div class="stat-card"><div class="stat-label">Coastal UV Fix (351 nm)</div><div class="stat-val">0.0% neg</div><div class="stat-sub">NASA L2: ${s.l2_uv_neg_pct}% negative</div></div>
+    `;
+  }
+
+  async function loadScene(key) {
+    curSceneKey = key;
+    lockedPin = null; lockedPixel = null; hoverXY = null;
+    document.getElementById("btnUnlock").style.display = "none";
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.scene === key));
+
+    const scene = META.scenes[key];
+    document.getElementById("sceneTitle").textContent = scene.title;
+    document.getElementById("sceneDate").textContent = scene.date;
+    renderStats(scene);
+
+    loadingOverlay.style.display = "flex";
+    if (!CACHE[key]) {
+      const resp = await fetch(scene.file);
+      const buf = await resp.arrayBuffer();
+      CACHE[key] = parseTile(buf);
+    }
+    curTile = CACHE[key];
+    loadingOverlay.style.display = "none";
+
+    buildPinsUI(scene);
+    renderMap();
+    // Auto-select first landmark (Gulf Stream Eddy or USC_SEAPRISM buoy!) so chart is alive immediately
+    if (scene.pins && scene.pins.length) selectPin(scene.pins[0]);
+  }
+
+  // Wipe slider pointer handling
+  function updateWipe(clientX) {
+    const r = mapStage.getBoundingClientRect();
+    wipeFrac = Math.max(0.03, Math.min(0.97, (clientX - r.left) / r.width));
+    renderMap();
+  }
+  wipeHandle.addEventListener("pointerdown", e => {
+    draggingWipe = true; wipeHandle.setPointerCapture(e.pointerId); e.stopPropagation();
+  });
+  window.addEventListener("pointermove", e => {
+    if (draggingWipe) updateWipe(e.clientX);
+  });
+  window.addEventListener("pointerup", () => { draggingWipe = false; });
+
+  // Canvas hover & click
+  function eventToGrid(e) {
+    const r = mapCanvas.getBoundingClientRect();
+    const gx = Math.floor((e.clientX - r.left) / r.width * curTile.W);
+    const gy = Math.floor((e.clientY - r.top) / r.height * curTile.H);
+    return { x: gx, y: gy };
+  }
+  mapCanvas.addEventListener("pointermove", e => {
+    if (!curTile || draggingWipe || lockedPixel || lockedPin) return;
+    const pt = eventToGrid(e);
+    if (pt.x >= 0 && pt.x < curTile.W && pt.y >= 0 && pt.y < curTile.H && curTile.valid[pt.y * curTile.W + pt.x]) {
+      hoverXY = pt;
+      inspectPixel(pt.x, pt.y);
+      renderMap();
+    }
+  });
+  mapCanvas.addEventListener("click", e => {
+    if (!curTile || draggingWipe) return;
+    const pt = eventToGrid(e);
+    if (pt.x >= 0 && pt.x < curTile.W && pt.y >= 0 && pt.y < curTile.H && curTile.valid[pt.y * curTile.W + pt.x]) {
+      lockedPin = null;
+      lockedPixel = pt;
+      document.getElementById("btnUnlock").style.display = "inline-block";
+      document.querySelectorAll(".map-pin, .pin-btn").forEach(el => el.classList.remove("active"));
+      inspectPixel(pt.x, pt.y);
+      renderMap();
+    }
+  });
+
+  document.getElementById("btnUnlock").addEventListener("click", () => {
+    lockedPin = null; lockedPixel = null;
+    document.getElementById("btnUnlock").style.display = "none";
+    document.querySelectorAll(".map-pin, .pin-btn").forEach(el => el.classList.remove("active"));
+    document.getElementById("modeTxt").textContent = "Hover any ocean pixel to inspect live spectrum";
+    renderMap();
+  });
+  document.getElementById("btnResetWipe").addEventListener("click", () => { wipeFrac = 0.5; renderMap(); });
+  selLeft.addEventListener("change", () => { leftLayer = selLeft.value; renderMap(); });
+  selRight.addEventListener("change", () => { rightLayer = selRight.value; renderMap(); });
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => loadScene(b.dataset.scene)));
+  window.addEventListener("resize", () => {
+    if (lockedPin) selectPin(lockedPin);
+    else if (lockedPixel) inspectPixel(lockedPixel.x, lockedPixel.y);
+  });
+
+  // Boot
+  fetch("data/meta.json").then(r => r.json()).then(m => { META = m; loadScene("atlantic"); });
+})();
+</script>
+</body>
+</html>
