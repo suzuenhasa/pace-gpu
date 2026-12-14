@@ -1,3 +1,10 @@
+> [!WARNING]
+> **Experimental GPU Acceleration Demo — Not a Source of Truth**
+>
+> This repository is a **research prototype and proof-of-concept demonstrating GPU/CUDA speedup potential**. It has **not** been formally validated for clinical, diagnostic, operational, or production scientific use — please **do not** use it as a sole source of truth or for medical, clinical, or mission-critical decisions.
+>
+> I'd love to explore **independent validation, edge-case testing, and comparisons against reference CPU pipelines** — if you're a domain expert or researcher interested in verifying or extending these results, please open an issue or PR!
+
 # pace-gpu
 
 Standalone C++/CUDA **Coupled Atmosphere–Ocean System (CAOS)** hyperspectral radiative transfer and optimal-estimation retrieval engine for **NASA PACE OCI** (`346–2258 nm`, 184 bands), with a zero-dependency interactive browser explorer (`web/`).
